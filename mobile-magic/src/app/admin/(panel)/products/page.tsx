@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { AdminNav } from "@/components/admin/AdminNav";
 import { deleteProductForm } from "@/app/actions/products-admin";
 import { createClient } from "@/lib/supabase/server";
 import { formatINRFromCents } from "@/lib/utils/money";
@@ -12,9 +11,7 @@ export default async function AdminProductsPage() {
     .order("created_at", { ascending: false });
 
   return (
-    <div className="min-h-screen bg-slate-950">
-      <AdminNav />
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-10">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-semibold text-white">Products</h1>
@@ -68,6 +65,5 @@ export default async function AdminProductsPage() {
           </table>
         </div>
       </div>
-    </div>
   );
 }

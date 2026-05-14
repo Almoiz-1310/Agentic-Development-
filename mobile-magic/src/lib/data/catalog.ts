@@ -121,13 +121,16 @@ export async function getBestSellers(limit = 8) {
   return (data ?? []) as unknown as Product[];
 }
 
-export async function getCartWithProducts(sessionId: string) {
+export async function getCartWithProducts(scope: { userId: string } | { sessionId: string }) {
   const { createServiceClient } = await import("@/lib/supabase/service");
   const supabase = createServiceClient();
-  const { data: items } = await supabase
-    .from("cart_items")
-    .select("product_id,quantity")
-    .eq("session_id", sessionId);
+  let q = supabase.from("cart_items").select("product_id,quantity");
+  if ("userId" in scope) {
+    q = q.eq("user_id", scope.userId);
+  } else {
+    q = q.eq("session_id", scope.sessionId).is("user_id", null);
+  }
+  const { data: items } = await q;
   if (!items?.length) return [];
   const ids = items.map((i) => i.product_id);
   const { data: products } = await supabase.from("products").select(productSelect).in("id", ids);
@@ -141,35 +144,45 @@ export async function getCartWithProducts(sessionId: string) {
     .filter(Boolean) as { product: Product; quantity: number }[];
 }
 
-export async function getWishlistProducts(sessionId: string) {
+export async function getWishlistProducts(scope: { userId: string } | { sessionId: string }) {
   const { createServiceClient } = await import("@/lib/supabase/service");
   const supabase = createServiceClient();
-  const { data: items } = await supabase
-    .from("wishlist_items")
-    .select("product_id")
-    .eq("session_id", sessionId);
+  let q = supabase.from("wishlist_items").select("product_id");
+  if ("userId" in scope) {
+    q = q.eq("user_id", scope.userId);
+  } else {
+    q = q.eq("session_id", scope.sessionId).is("user_id", null);
+  }
+  const { data: items } = await q;
   if (!items?.length) return [];
   const ids = items.map((i) => i.product_id);
   const { data: products } = await supabase.from("products").select(productSelect).in("id", ids);
   return (products ?? []) as unknown as Product[];
 }
 
-export async function getWishlistIds(sessionId: string): Promise<Set<string>> {
+export async function getWishlistIds(scope: { userId: string } | { sessionId: string }): Promise<Set<string>> {
   const { createServiceClient } = await import("@/lib/supabase/service");
   const supabase = createServiceClient();
-  const { data } = await supabase.from("wishlist_items").select("product_id").eq("session_id", sessionId);
+  let q = supabase.from("wishlist_items").select("product_id");
+  if ("userId" in scope) {
+    q = q.eq("user_id", scope.userId);
+  } else {
+    q = q.eq("session_id", scope.sessionId).is("user_id", null);
+  }
+  const { data } = await q;
   return new Set((data ?? []).map((r) => r.product_id));
 }
 
-export async function getRecentlyViewed(sessionId: string, limit = 8) {
+export async function getRecentlyViewed(scope: { userId: string } | { sessionId: string }, limit = 8) {
   const { createServiceClient } = await import("@/lib/supabase/service");
   const supabase = createServiceClient();
-  const { data: rows } = await supabase
-    .from("recently_viewed")
-    .select("product_id,viewed_at")
-    .eq("session_id", sessionId)
-    .order("viewed_at", { ascending: false })
-    .limit(limit);
+  let q = supabase.from("recently_viewed").select("product_id,viewed_at");
+  if ("userId" in scope) {
+    q = q.eq("user_id", scope.userId);
+  } else {
+    q = q.eq("session_id", scope.sessionId).is("user_id", null);
+  }
+  const { data: rows } = await q.order("viewed_at", { ascending: false }).limit(limit);
   if (!rows?.length) return [];
   const ids = rows.map((r) => r.product_id);
   const { data: products } = await supabase.from("products").select(productSelect).in("id", ids);

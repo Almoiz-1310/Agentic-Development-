@@ -1,11 +1,8 @@
 import Link from "next/link";
-import { AdminNav } from "@/components/admin/AdminNav";
 
 export default function AdminDashboard() {
   return (
-    <div className="min-h-screen bg-slate-950">
-      <AdminNav />
-      <div className="mx-auto max-w-6xl space-y-8 px-4 py-10">
+    <div className="mx-auto max-w-6xl space-y-8 px-4 py-10">
         <div>
           <h1 className="text-3xl font-semibold text-white">Admin dashboard</h1>
           <p className="mt-2 text-sm text-slate-400">
@@ -30,6 +27,5 @@ export default function AdminDashboard() {
           </Link>
         </div>
       </div>
-    </div>
   );
 }

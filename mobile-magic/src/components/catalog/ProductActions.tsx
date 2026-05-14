@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { addToCart } from "@/app/actions/cart";
 import { toggleWishlist } from "@/app/actions/wishlist";
 import { recordProductView } from "@/app/actions/recent";
@@ -15,6 +15,7 @@ export function ProductActions({
   initialWishlist: boolean;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const pushToast = useToastStore((s) => s.push);
   const [inWishlist, setInWishlist] = useState(initialWishlist);
   const [pending, startTransition] = useTransition();
@@ -25,6 +26,11 @@ export function ProductActions({
 
   const busyLabel = useMemo(() => (pending ? "Working…" : null), [pending]);
 
+  const authRedirect = () => {
+    const next = pathname || "/";
+    router.push(`/login?next=${encodeURIComponent(next)}`);
+  };
+
   return (
     <div className="flex flex-wrap gap-3">
       <button
@@ -33,8 +39,14 @@ export function ProductActions({
         onClick={() =>
           startTransition(async () => {
             const res = await addToCart(productId, 1);
-            if ("error" in res && res.error) pushToast(res.error, "error");
-            else {
+            if ("error" in res && res.error) {
+              if (res.code === "AUTH_REQUIRED") {
+                pushToast(res.error, "error");
+                authRedirect();
+              } else {
+                pushToast(res.error, "error");
+              }
+            } else if ("ok" in res && res.ok) {
               pushToast("Added to cart");
               router.refresh();
             }
@@ -50,8 +62,14 @@ export function ProductActions({
         onClick={() =>
           startTransition(async () => {
             const res = await toggleWishlist(productId);
-            if ("error" in res && res.error) pushToast(res.error, "error");
-            else {
+            if ("error" in res && res.error) {
+              if (res.code === "AUTH_REQUIRED") {
+                pushToast(res.error, "error");
+                authRedirect();
+              } else {
+                pushToast(res.error, "error");
+              }
+            } else if ("ok" in res && res.ok) {
               setInWishlist(Boolean(res.inWishlist));
               pushToast(res.inWishlist ? "Saved to wishlist" : "Removed from wishlist");
               router.refresh();

@@ -1,14 +1,16 @@
 import Link from "next/link";
 import Image from "next/image";
-import { cookies } from "next/headers";
 import { getWishlistProducts } from "@/lib/data/catalog";
 import { formatINRFromCents } from "@/lib/utils/money";
 import { WishlistRemove } from "./ui";
+import { getCurrentUser } from "@/lib/auth/user";
 
 export default async function WishlistPage() {
-  const jar = await cookies();
-  const sid = jar.get("mm_session")?.value;
-  const products = sid ? await getWishlistProducts(sid) : [];
+  const user = await getCurrentUser();
+  if (!user) {
+    return null;
+  }
+  const products = await getWishlistProducts({ userId: user.id });
 
   if (!products.length) {
     return (

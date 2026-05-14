@@ -1,23 +1,22 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/service";
+import { getCurrentUser } from "@/lib/auth/user";
 
-async function getSessionId(): Promise<string | null> {
-  const jar = await cookies();
-  return jar.get("mm_session")?.value ?? null;
-}
+export type WishlistResult =
+  | { ok: true; inWishlist: boolean }
+  | { error: string; code?: "AUTH_REQUIRED" };
 
-export async function toggleWishlist(productId: string) {
-  const sessionId = await getSessionId();
-  if (!sessionId) return { error: "No session" };
+export async function toggleWishlist(productId: string): Promise<WishlistResult> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Sign in to use your wishlist.", code: "AUTH_REQUIRED" };
+
   const supabase = createServiceClient();
-
   const { data: row } = await supabase
     .from("wishlist_items")
     .select("id")
-    .eq("session_id", sessionId)
+    .eq("user_id", user.id)
     .eq("product_id", productId)
     .maybeSingle();
 
@@ -28,7 +27,7 @@ export async function toggleWishlist(productId: string) {
   }
 
   const { error } = await supabase.from("wishlist_items").insert({
-    session_id: sessionId,
+    user_id: user.id,
     product_id: productId,
   });
   if (error) return { error: error.message };
@@ -36,11 +35,12 @@ export async function toggleWishlist(productId: string) {
   return { ok: true, inWishlist: true };
 }
 
-export async function removeWishlist(productId: string) {
-  const sessionId = await getSessionId();
-  if (!sessionId) return { error: "No session" };
+export async function removeWishlist(productId: string): Promise<WishlistResult> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Sign in to manage your wishlist.", code: "AUTH_REQUIRED" };
+
   const supabase = createServiceClient();
-  await supabase.from("wishlist_items").delete().eq("session_id", sessionId).eq("product_id", productId);
+  await supabase.from("wishlist_items").delete().eq("user_id", user.id).eq("product_id", productId);
   revalidatePath("/wishlist");
-  return { ok: true };
+  return { ok: true, inWishlist: false };
 }

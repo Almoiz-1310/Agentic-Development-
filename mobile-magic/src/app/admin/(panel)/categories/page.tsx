@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { AdminNav } from "@/components/admin/AdminNav";
 import { CategoryCreateForm } from "@/components/admin/CategoryCreateForm";
 import { CategoryEditForm } from "@/components/admin/CategoryEditForm";
 import { deleteCategoryForm } from "@/app/actions/categories";
@@ -11,9 +10,7 @@ export default async function AdminCategoriesPage() {
   const { data: categories } = await supabase.from("categories").select("*").order("display_order");
 
   return (
-    <div className="min-h-screen bg-slate-950">
-      <AdminNav />
-      <div className="mx-auto max-w-6xl space-y-10 px-4 py-10">
+    <div className="mx-auto max-w-6xl space-y-10 px-4 py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-semibold text-white">Categories</h1>
@@ -41,6 +38,5 @@ export default async function AdminCategoriesPage() {
           ))}
         </div>
       </div>
-    </div>
   );
 }

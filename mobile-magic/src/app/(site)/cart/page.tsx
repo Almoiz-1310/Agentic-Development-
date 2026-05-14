@@ -1,14 +1,16 @@
 import Link from "next/link";
 import Image from "next/image";
-import { cookies } from "next/headers";
 import { getCartWithProducts } from "@/lib/data/catalog";
 import { formatINRFromCents } from "@/lib/utils/money";
 import { CartControls } from "./ui";
+import { getCurrentUser } from "@/lib/auth/user";
 
 export default async function CartPage() {
-  const jar = await cookies();
-  const sid = jar.get("mm_session")?.value;
-  const lines = sid ? await getCartWithProducts(sid) : [];
+  const user = await getCurrentUser();
+  if (!user) {
+    return null;
+  }
+  const lines = await getCartWithProducts({ userId: user.id });
   const subtotal = lines.reduce((sum, l) => sum + l.product.price_cents * l.quantity, 0);
 
   if (!lines.length) {

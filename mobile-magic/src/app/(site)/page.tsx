@@ -10,9 +10,11 @@ import {
   getTrendingProducts,
 } from "@/lib/data/catalog";
 import { cookies } from "next/headers";
+import { getCurrentUser } from "@/lib/auth/user";
 
 export default async function HomePage() {
   const session = await cookies();
+  const user = await getCurrentUser();
   const [categories, featured, trending, best] = await Promise.all([
     getCategories(),
     getFeaturedProducts(8),
@@ -20,7 +22,11 @@ export default async function HomePage() {
     getBestSellers(8),
   ]);
   const sid = session.get("mm_session")?.value;
-  const recent = sid ? await getRecentlyViewed(sid, 8) : [];
+  const recent = user?.id
+    ? await getRecentlyViewed({ userId: user.id }, 8)
+    : sid
+      ? await getRecentlyViewed({ sessionId: sid }, 8)
+      : [];
 
   const brands = ["Nexora", "Luma", "Vertex", "ClimateX", "WashPro", "CoolWorks", "AudioLab", "WearIQ"];
 

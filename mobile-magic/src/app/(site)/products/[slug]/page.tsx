@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cookies } from "next/headers";
 import { ProductActions } from "@/components/catalog/ProductActions";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import {
@@ -11,6 +10,8 @@ import {
   getWishlistIds,
 } from "@/lib/data/catalog";
 import { formatINRFromCents } from "@/lib/utils/money";
+import { getCurrentUser } from "@/lib/auth/user";
+import { cookies } from "next/headers";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -19,12 +20,17 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
+  const user = await getCurrentUser();
   const jar = await cookies();
   const sid = jar.get("mm_session")?.value;
   const [images, related, wishlist] = await Promise.all([
     getProductImages(product.id),
     getRelatedProducts(product.category_id, product.id, 6),
-    sid ? getWishlistIds(sid) : Promise.resolve(new Set<string>()),
+    user?.id
+      ? getWishlistIds({ userId: user.id })
+      : sid
+        ? getWishlistIds({ sessionId: sid })
+        : Promise.resolve(new Set<string>()),
   ]);
 
   const gallery = [
